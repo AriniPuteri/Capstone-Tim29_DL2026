@@ -88,6 +88,3 @@ optimizer dengan alasan tertulis, ≥ 1 regularisasi, tuning hyperparameter deng
 pencarian, ≥ 2 ablation, 3 seed pada konfigurasi akhir.
 
 Lisensi: MIT. Repo ini masuk Galeri Capstone sebagai portofolio setelah semester berakhir.
-
-## Link Demo Sprint 1
-https://drive.google.com/file/d/1lU-6MB-UhY-iiFxoKYRYY6YUC-V5ZLy3/view?usp=drivesdk
