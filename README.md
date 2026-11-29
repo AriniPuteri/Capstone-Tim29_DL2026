@@ -10,6 +10,30 @@ datasetnya. Starter ini tidak memuat dataset apa pun; yang dibakukan adalah **ca
 mengevaluasi dan melaporkan**, sehingga lima model tim dibandingkan secara adil dan hasilnya
 dapat direproduksi.
 
+## Tim 29: reproduksi dan demo
+
+### Link Demo Sprint 1
+https://drive.google.com/file/d/1lU-6MB-UhY-iiFxoKYRYY6YUC-V5ZLy3/view?usp=drivesdk
+
+### Perintah reproduksi
+Jalankan dari folder utama repositori (di Mac/Linux gunakan `python3`):
+
+```bash
+pip install -r requirements.txt
+python3 -c "from src.common import manifest, split; print(manifest.data_hash(f'split:{split.SEED_SPLIT}'.encode()))"
+python3 pembanding_non_dl.py
+python3 run_all.py --tanpa-baseline
+```
+
+- Perintah kedua mencetak `data_hash`; nilai data tim saat ini `516bd1cb3a8af011d1e90790c22df16f`.
+- `pembanding_non_dl.py` menjalankan pembanding non-DL (Random Forest) ke `results/baseline/`.
+- `run_all.py --tanpa-baseline` melatih semua jalur dengan seed 1, 2, 3 dan menulis tabel ke
+  `reports/hasil_komparasi.md`. Opsi `--tanpa-baseline` dipakai agar hasil Random Forest tidak
+  tertimpa baseline starter.
+- Jalur TL mengunduh bobot MobileNetV2 saat pertama dijalankan (butuh internet). Di macOS dengan
+  Python dari python.org, jalankan `Install Certificates.command` sekali bila muncul
+  `CERTIFICATE_VERIFY_FAILED`.
+
 ## Struktur
 
 ```text
