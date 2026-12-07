@@ -1,45 +1,55 @@
 # Tabel komparasi Sprint 2 — pembanding non-DL sebagai batas bawah (backlog #24)
 
-Sumber protokol: `src.protokol.data.muat()`. Validasi **sama** `n_val=30`; `n_train=180`.  
-Metrik utama kartu: **F1 per partisipan**. Pada protokol val=1 partisipan, `macro-F1 per kelas` =
-F1 per partisipan val; kartu tim juga menulis `macro-F1 + simpangan 3 seed`. **`val_macro_f1`.**  
-Konfigurasi akhir non-DL `class_weight="balanced"`, `n_estimators=200`, `n_jobs=-1`, `random_state=seed`.  
-**Pembanding non-DL = alat ukur / batas bawah**, bukan jalur DL dan tidak harus mengalahi DL.
+Sumber protokol `src.protokol.data.muat()`; validasi **sama** `n_train=180`, `n_val=30`; metrik kartu
+**F1 per partisipan.** Pada val=1 partisipan `macro-F1 per kelas` = F1 per partisipan val (`val_macro_f1`).  
+Pembanding non-DL **alat ukur / batas bawah**, bukan jalur DL. 
+
+## Data yang ada + limits
+`X=[N,2,63]` = **2 frame** `citra spasial-gradien`; bukan pose 21×3 / raw 640×480 / potongan tangan.
+**C0/C1, L0/L1 +3, S0/S1** pembimbing tidak bisa tanpa protokol + data raw baru + dosen. 
+**Sprint 1 apa adanya; no `--final`; `src.common`,`src.protokol`, kerja teman tidak diubah.** 
+
+## Pembanding non-DL konfigurasi akhir + ablation
+- **RF + `_fitur_spasial_gradien` + `_fitur_pose_sesungguhnya` kalau pose nyata + RF `class_weight`.** 
+- Fitur protokol `[N,2,63]`: `mean`,`s.d.`,`min`,`max`,`frame1`,`frame2`,`Δ`,`|Δ|`,`RMS`. 
+- Fitur pose hanya kalau `[N,T,21,3]`: kecepatan + sudut sendi + jarak + dispersi. 
+- **Konfigurasi akhir:** `class_weight="balanced"`, `n_estimators=200`. 
+- **Ablation** `class_weight` `balanced` vs `none`, satu seed. 
 
 ## Konfigurasi akhir non-DL: 3 seed
 | seed | F1 per partisipan / val_macro_f1 | val_acc |
 |---:|---:|---:|
-| 1 | 0.113333 | 0.133333 |
-| 2 | 0.068571 | 0.066667 |
-| 3 | 0.055556 | 0.066667 |
-| **mean ± s.d.** | **0.079153 ± 0.030307** | — |
+| 1 | 0.075000 | 0.1 |
+| 2 | 0.015385 | 0.066667 |
+| 3 | 0.018182 | 0.066667 |
+| **mean ± s.d.** | **0.036189 ± 0.033640** | — |
 
-**Ablation non-DL (1 seed, `class_weight` `balanced` vs `none`, seed 1):**
-| varian | F1 per partisipan / val_macro_f1 | val_acc | kesimpulan |
+**Ablation `class_weight`, seed 1**
+| varian | F1 per partisipan | val_acc | kesimpulan |
 |---|---:|---:|---|
-| `class_weight=balanced` | 0.113333 | 0.133333 | dipilih konfigurasi akhir (mean 3-seed `0.079153`; `none` mean 3-seed `0.054935`, bukan dipakai) |
-| `class_weight=none` | 0.142381 | 0.166667 | `none` seed1 lebih baik tapi rata 3-seed `none` tidak terpilih; ablation tercatat |
+| `class_weight=balanced` | **0.075000** | 0.1 | dipilih `balanced` |
+| `class_weight=none` | **0.013793** | 0.066667 | `none` tidak membantu |
 
 ## Semua jalur DL vs pembanding non-DL pada data validasi yang sama
-> Status DL diambil `results/<nim>/metrics.json`; **tidak semua anggota sudah verifikasi 3 seed backlog24**;
-> `data_hash` harus disamakan `MANIFEST`. Dua `data_hash` terlihat di `main`. Saya tidak mengubah kerja teman.
+> DL di `results/<nim>/metrics.json`; belum semua verifikasi 3 seed backlog24; `data_hash`. Jangan mengubah teman. 
 
-| Jalur | NIM | Model | seed | val_acc | val_macro_f1 (F1 per partisipan) | data_hash | status backlog24 |
+| Jalur | NIM | Model | seed | val_acc | F1 per partisipan / val_macro_f1 | data_hash | status backlog24 |
 |---|---|---|---:|---:|---:|---|---|
-| **non-DL** | baseline_non_dl | RandomForest + statistik (backlog24) | **1+2+3** | — | **0.079153 ± 0.030307** | `ff76f8a64151b9974a3ef9c0a53e3eeb` | ablation + 3 seed; `results/baseline_non_dl`; batas bawah |
-| DL | 123450028 | trf | 3 | 0.1 | 0.018182 | `516bd1cb3a8af011d1e90790c22df16f` | belum verifikasi 3 seed; `data_hash` tidak sama `ff76f8a`. |
-| **DL (kamu)** | 123450069 | tl | 1 | 0.033333 | 0.008696 | `ff76f8a64151b9974a3ef9c0a53e3eeb` | backlog21 setara acak; belum 3 seed; pembanding lebih tinggi. |
-| DL | 123450111 | rnn | 1 | 0.1 | 0.048148 | `ff76f8a64151b9974a3ef9c0a53e3eeb` | belum verifikasi backlog24 3 seed. |
-| DL | 123450120 | cnn | 3 | 0.1 | 0.038889 | `516bd1cb3a8af011d1e90790c22df16f` | `data_hash` tidak sama `ff76f8a`; perlu koordinasi. |
+| **non-DL** | baseline_non_dl | RandomForest + statistik | **1+2+3** | — | **0.036189 ± 0.033640** | `ff76f8a...` | 3 seed + ablation; `results/baseline_non_dl`; batas bawah |
+| DL | 123450028 | trf | 3 | 0.1 | 0.018182 | `516bd1cb...` | `data_hash` tidak sama `ff76f8a`; 3-seed tidak verifikasi |
+| **DL** | 123450069 | tl | 1 | 0.033333 | 0.008696 | `ff76f8a...` | backlog21 setara acak; belum 3 seed; non-DL lebih tinggi |
+| DL | 123450111 | rnn | 1 | 0.1 | 0.048148 | `ff76f8a...` | perlu verifikasi backlog24 |
+| DL | 123450120 | cnn | 3 | 0.1 | 0.038889 | `516bd1cb...` | `data_hash` tidak sama `ff76f8a`; koordinasi |
 
-## Catatan `results/baseline` vs `results/baseline_non_dl`
-- `results/baseline` di `main` saat ini **starter `src.common.baseline`, `model=baseline`**, bukan pembanding
-  non-DL backlog9/24 saya. `run_all.py` memanggil `src.common.baseline` + `results/baseline`. 
-- Backlog24 mengizinkan **folder non-DL tim**; kami memakai **`results/baseline_non_dl`.** 
-- `results/baseline/f1_per_partisipan.json`, `results/baseline/batas_bawah.md`, `results/baseline/f1...` backlog9
-  tetap; tidak di-overwrite. 
-- Kalau ingin `results/baseline`, perlu **PR dosen + memisahkan starter `results/baseline_starter` + `run_all`
-  salin tabel**; tidak saya putuskan. 
+## `data_hash`: pilih `MANIFEST`, dua versi konflik dibiarkan
+- **Backlog24 match `MANIFEST`.** current recomputed **`ff76f8a64151b9974a3ef9c0a53e3eeb`.**
+- `PROTOKOL.md` tertulis `ae2d32d20853f4a7da7879017cde3d1c`. 
+- teammate results `516bd1cb3a8af011d1e90790c22df16f`. 
+- kamu `ff76f8a...`. 
+- `PROTOKOL`, `MANIFEST`, `results/*` teman tidak diubah. 
+- Kalau acuan `PROTOKOL`, perlu **dosen + `MANIFEST` sama + re-run semua**. 
 
-## No `--final`, protokol tidak diubah, `src.common` tidak diubah
-Data uji tidak disentuh. Sprint 1 data dipakai apa adanya. **Ukuran ONNX + latensi** belum.
+## `results/baseline` konflik
+`results/baseline` `model=baseline` starter + `run_all`; pembanding non-DL di **`results/baseline_non_dl`.** 
+Kalau `results/baseline` wajib, perlu `results/baseline_starter`, `results/baseline_non_dl`, `run_all` + dosen. 
+Tidak saya putuskan + tidak menimpa. 

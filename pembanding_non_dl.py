@@ -91,14 +91,50 @@ def _jarak_pangkal(pts: np.ndarray) -> np.ndarray:
     return np.concatenate([d.mean(1), d.std(1)], axis=1).astype(np.float32)
 
 
-def fitur_pose(X: np.ndarray) -> np.ndarray:
-    """Fitur non-DL: kecepatan titik pose + sudut sendi + jarak ke pangkal + dispersi temporal."""
-    pts = _ke_titik(X)
+def _fitur_spasial_gradien(X: np.ndarray) -> np.ndarray:
+    """Fitur sesuai protokol Tim 29: X [N,2,63] fitur spasial-gradien 2 frame.
+
+    Bukan pose/crop. Bila protokol memberi X ini, pembanding memakai statistik numerik
+    (mean, s.d., min, max, frame1, frame2, perubahan, perubahan absolut, RMS); tidak
+    mengarang sudut sendi / potongan tangan. Sumber `CATATAN-SESI` + `PROTOKOL`.
+    """
+    X = np.asarray(X, dtype=np.float32)
+    N = len(X)
+    X = X.reshape(N, X.shape[1], -1) if X.ndim == 3 else X.reshape(N, 1, -1)
+    frame1 = X[:, 0, :]
+    frame2 = X[:, -1, :] if X.shape[1] > 1 else X[:, 0, :]
+    delta = frame2 - frame1
+    return np.concatenate([
+        X.mean(1), X.std(1), X.min(1), X.max(1),
+        frame1, frame2, delta, np.abs(delta),
+        np.sqrt((X ** 2).mean(1)),
+    ], axis=1).astype(np.float32)
+
+
+def _fitur_pose_sesungguhnya(pts: np.ndarray) -> np.ndarray:
+    """Fitur kalau protokol benar pose [N,T,21,3]: kecepatan + sudut + jarak + dispersi."""
     kec = _kecepatan_titik_pose(pts)
     sudut = _sudut_sendi(pts)
     jarak = _jarak_pangkal(pts)
-    dispersi = pts.std(1).reshape(len(pts), -1).astype(np.float32)     # [N, 21*3]
+    dispersi = pts.std(1).reshape(len(pts), -1).astype(np.float32)
     return np.concatenate([kec, sudut, jarak, dispersi], axis=1).astype(np.float32)
+
+
+def fitur_pose(X: np.ndarray) -> np.ndarray:
+    """Fitur non-DL menyesuaikan data yang ada; hanya pakai pose-stat kalau masukan pose nyata.
+
+    - **Protokol tim ini:** X `[N,2,63]` `citra spasial-gradien`, bukan pose. Lihat `PROTOKOL.md`.
+    - **Kalau pose:** X `[N,T,21,3]`, hitung sudut sendi + kecepatan titik pose + jarak + dispersi.
+    - **Potongan tangan:** belum tersedia `muat()`/data; tidak diarang.
+    """
+    X = np.asarray(X, dtype=np.float32)
+    if X.ndim == 4 and X.shape[2] == JUMLAH_TITIK and X.shape[3] == DIM:
+        return _fitur_pose_sesungguhnya(X)
+    if X.ndim == 3:
+        return _fitur_spasial_gradien(X)
+    # bentuk lain: ratakan per contoh + statistik paling sederhana
+    flat = X.reshape(len(X), -1)
+    return np.concatenate([flat.mean(1, keepdims=True), flat.std(1, keepdims=True)], axis=1).astype(np.float32)
 
 
 def main() -> None:
