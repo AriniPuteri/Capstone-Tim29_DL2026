@@ -2,9 +2,17 @@
 
     python3 models/123450120/run.py --seed 1 [--final]
     python3 models/123450120/run.py --seed 1 --sumber simulasi   # uji kerangka, tidak menulis results/
+    python3 models/123450120/run.py --seed 1 --geser 3           # ablasi Sprint 2: label digeser +3, diagnostik saja
+    python3 models/123450120/run.py --seed 1 --split acak        # ablasi Sprint 2: split acak (bukan per partisipan), diagnostik saja
 
 Masukan dari src.protokol.data.muat(): X berbentuk (N, 2, 63) = 2 frame aktif x 63 fitur.
 Kedua frame diperlakukan sebagai 2 kanal, dan konvolusi 1D berjalan di sepanjang 63 fitur.
+
+Ablasi Sprint 2 (--geser, --split) membaca berkas data mentah yang sama dengan
+src.protokol.data.muat() (data/sesi_meja_tim29.npz), TANPA mengubah src/protokol/data.py
+yang beku. Hasil ablasi tidak ditulis ke results/ (hanya dicetak di layar) supaya tidak
+menimpa metrics.json resmi; hanya konfigurasi akhir (geser=0, split=per_partisipan,
+sumber=primer) yang menulis ke results/.
 """
 from __future__ import annotations
 
@@ -86,10 +94,57 @@ def muat_simulasi():
     return n(X[tr]), y[tr], n(X[va]), y[va], n(X[te]), y[te]
 
 
-def latih_dan_prediksi(seed: int, final: bool, sumber: str = "primer") -> tuple[np.ndarray, np.ndarray | None, int]:
+def muat_ablasi(split_mode: str = "per_partisipan", geser: int = 0):
+    """Varian data untuk ablasi Sprint 2 (kartu #20): geser label dan/atau split acak.
+
+    Membaca berkas mentah yang sama dengan src.protokol.data.muat() (data/sesi_meja_tim29.npz),
+    tanpa mengubah data.py yang beku. split_mode="acak" mengambil proporsi latih/val/uji yang
+    sama seperti split per-partisipan asli (180/30/30), hanya urutannya diacak dan tidak lagi
+    dikelompokkan per partisipan (jadi ada risiko kebocoran partisipan antar split, yang memang
+    menjadi titik ablasi ini).
+    """
+    from src.common import manifest
+
+    berkas = manifest.AKAR / "data" / "sesi_meja_tim29.npz"
+    d = np.load(berkas)
+    X = d["X"].astype(np.float32)
+    y = d["angka"].astype(np.int64)
+    pid = d["partisipan"].astype(np.int64)
+
+    if geser:
+        y = (y + geser) % JUMLAH_KELAS
+
+    if split_mode == "per_partisipan":
+        mask_train, mask_val, mask_test = (pid <= 5), (pid == 6), (pid == 7)
+    elif split_mode == "acak":
+        n = len(y)
+        n_val, n_test = int((pid == 6).sum()), int((pid == 7).sum())
+        urut = np.random.default_rng(2026).permutation(n)
+        idx_test, idx_val, idx_train = urut[:n_test], urut[n_test:n_test + n_val], urut[n_test + n_val:]
+        mask_train = np.zeros(n, dtype=bool); mask_train[idx_train] = True
+        mask_val = np.zeros(n, dtype=bool); mask_val[idx_val] = True
+        mask_test = np.zeros(n, dtype=bool); mask_test[idx_test] = True
+    else:
+        raise ValueError(f"split_mode tidak dikenal: {split_mode}")
+
+    mu = X[mask_train].mean((0, 1), keepdims=True)
+    sd = X[mask_train].std((0, 1), keepdims=True) + 1e-6
+    norm = lambda A: ((A - mu) / sd).astype(np.float32)  # noqa: E731  normalisasi dari data latih saja
+    return (norm(X[mask_train]), y[mask_train], norm(X[mask_val]), y[mask_val],
+            norm(X[mask_test]), y[mask_test])
+
+
+def latih_dan_prediksi(seed: int, final: bool, sumber: str = "primer",
+                        split_mode: str = "per_partisipan", geser: int = 0) -> tuple[np.ndarray, np.ndarray | None, int]:
     tetapkan_seed(seed)
-    Xtr, ytr, Xva, yva, Xte, _ = muat_simulasi() if sumber == "simulasi" else data.muat()
-    print(f"sumber data: {sumber} | latih {Xtr.shape} | validasi {Xva.shape} | uji {Xte.shape}")
+    if sumber == "simulasi":
+        Xtr, ytr, Xva, yva, Xte, _ = muat_simulasi()
+    elif split_mode != "per_partisipan" or geser:
+        Xtr, ytr, Xva, yva, Xte, _ = muat_ablasi(split_mode, geser)
+    else:
+        Xtr, ytr, Xva, yva, Xte, _ = data.muat()
+    print(f"sumber data: {sumber} | split: {split_mode} | geser label: {geser} | "
+          f"latih {Xtr.shape} | validasi {Xva.shape} | uji {Xte.shape}")
     ke_t = lambda X: torch.tensor(np.asarray(X, dtype=np.float32))  # noqa: E731
     X, y = ke_t(Xtr), torch.tensor(np.asarray(ytr, dtype=np.int64))
 
@@ -130,12 +185,18 @@ def main() -> None:
     ap.add_argument("--perangkat", default="cpu laptop")
     ap.add_argument("--sumber", choices=["primer", "simulasi"], default="primer",
                     help="simulasi: uji kerangka saja, tidak menulis results/ (metrics.json tetap dari data primer)")
+    ap.add_argument("--split", choices=["per_partisipan", "acak"], default="per_partisipan",
+                    help="ablasi Sprint 2 (kartu #20): acak = split acak (bukan per partisipan), diagnostik saja")
+    ap.add_argument("--geser", type=int, default=0,
+                    help="ablasi Sprint 2 (kartu #20): geser label sebanyak N kelas (mod 10), diagnostik saja")
     a = ap.parse_args()
     t0 = time.time()
-    pred_val, pred_test, _ = latih_dan_prediksi(a.seed, a.final, a.sumber)
+    is_ablasi = a.split != "per_partisipan" or a.geser != 0
+    pred_val, pred_test, _ = latih_dan_prediksi(a.seed, a.final, a.sumber, a.split, a.geser)
     durasi = time.time() - t0
-    if a.sumber == "simulasi":
-        print(f"selesai (simulasi), durasi {durasi:.1f} s; results/ tidak diubah")
+    if a.sumber == "simulasi" or is_ablasi:
+        print(f"selesai (sumber={a.sumber}, split={a.split}, geser={a.geser}), durasi {durasi:.1f} s; "
+              f"results/ tidak diubah (jalankan tanpa --split/--geser untuk hasil resmi)")
         return
     out = AKAR / "results" / NIM
     out.mkdir(parents=True, exist_ok=True)
