@@ -54,27 +54,32 @@ NUM_KELAS = 10                                 # klasifikasi angka BISINDO; sesu
 UKURAN_GAMBAR = 224                            # MobileNetV2 standar
 
 
-def _ke_titik(X) -> np.ndarray:
-    X = np.asarray(X, dtype=np.float32)
-    return X.reshape(len(X), X.shape[1], JUMLAH_TITIK, DIM)
+def _render_fitur(X, size: int = UKURAN_GAMBAR) -> np.ndarray:
+    """Render fitur numerik per sampel (mis. [N,2,63]) -> citra [N,3,size,size].
 
-
-def _render_pose(pts, size: int = UKURAN_GAMBAR) -> np.ndarray:
-    """Render pose 21 titik (per frame) -> citra [N,3,size,size] untuk backbone MobileNet."""
+    Protokol kasus tim ini memberi fitur **spasial-gradien** (2 frame x 63), bukan pose
+    21x3. Karena itu kerangka ini **tidak** mengarang potongan tangan / pose; ia meratakan
+    fitur, mem-pad menjadi kisi persegi, menskalakan nilai Z-score protokol ke [0,1], dan
+    memperbesar kisi ke ukuran masukan MobileNet. Ukuran masukan disesuaikan kerangka;
+    penilaian keluaran tetap `src.common.evaluate`. Potongan tangan sesungguhnya butuh
+    protokol + data meja raw (lihat `models/123450069/catatan.md`, backlog #21).
+    """
     import torch
-    N = len(pts)
-    kanvas = np.zeros((N, 3, size, size), np.float32)
-    # rata waktu -> satu gambar per sampel
-    xyz = pts.mean(axis=1)                                   # [N,21,3]
-    xy = xyz[..., :2]
-    lo, hi = xy.min(1, keepdims=True), xy.max(1, keepdims=True)
-    xy = (xy - lo) / (hi - lo + 1e-6)
-    px = (xy[..., 0] * (size - 1)).astype(int)
-    py = (xy[..., 1] * (size - 1)).astype(int)
-    for n in range(N):
-        for t in range(JUMLAH_TITIK):
-            kanvas[n, :, py[n, t], px[n, t]] = 1.0
-    return kanvas
+    X = np.asarray(X, dtype=np.float32)
+    N = len(X)
+    flat = X.reshape(N, -1)
+    F = flat.shape[1]
+    side = int(np.ceil(np.sqrt(F)))
+    pad = side * side - F
+    if pad:
+        flat = np.pad(flat, ((0, 0), (0, pad)))
+    img = flat.reshape(N, side, side)
+    img = np.clip(img / 3.0 + 0.5, 0.0, 1.0)          # protokol Z-score -> [0,1] perkiraan
+    kanvas = np.repeat(img[:, None, :, :], 3, axis=1).astype(np.float32)   # [N,3,side,side]
+    kanvas = torch.nn.functional.interpolate(
+        torch.tensor(kanvas), size=(size, size), mode="bilinear", align_corners=False
+    ).numpy()
+    return kanvas.astype(np.float32)
 
 
 def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray | None]:
@@ -87,8 +92,7 @@ def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray |
     np.random.seed(seed)
 
     Xtr, ytr, Xva, _, Xte, _ = data.muat()                    # WAJIB src.protokol.data.muat()
-    pts_tr = _ke_titik(Xtr); pts_va = _ke_titik(Xva)
-    Gtr = torch.tensor(_render_pose(pts_tr)); Gva = torch.tensor(_render_pose(pts_va))
+    Gtr = torch.tensor(_render_fitur(Xtr)); Gva = torch.tensor(_render_fitur(Xva))
     # potongan tangan: bila tersedia (protokol diperluas), tambahkan sebagai kanal citra di sini.
     y = torch.tensor(np.asarray(ytr, dtype=np.int64))
 
@@ -110,7 +114,7 @@ def latih_dan_prediksi(seed: int, final: bool) -> tuple[np.ndarray, np.ndarray |
         pred_val = model(Gva).argmax(1).numpy().astype(np.int64)
         pred_test = None
         if final and Xte is not None:
-            Gte = torch.tensor(_render_pose(_ke_titik(Xte)))
+            Gte = torch.tensor(_render_fitur(Xte))
             pred_test = model(Gte).argmax(1).numpy().astype(np.int64) if len(Xte) else None
     return pred_val, pred_test
 

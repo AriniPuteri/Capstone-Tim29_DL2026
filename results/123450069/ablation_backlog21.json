@@ -1,0 +1,92 @@
+{
+  "ablation": [
+    {
+      "varian": "A1-frozen-pretrained",
+      "seed": 1,
+      "pretrained": true,
+      "fine_tune": false,
+      "train_macro_f1": 0.035415,
+      "val_macro_f1": 0.008696,
+      "val_acc": 0.033333,
+      "F1_per_partisipan": 0.008696,
+      "n_train": 180,
+      "n_val": 30
+    },
+    {
+      "varian": "A1-fine-tune-pretrained",
+      "seed": 1,
+      "pretrained": true,
+      "fine_tune": true,
+      "train_macro_f1": 0.042527,
+      "val_macro_f1": 0.018182,
+      "val_acc": 0.1,
+      "F1_per_partisipan": 0.018182,
+      "n_train": 180,
+      "n_val": 30
+    },
+    {
+      "varian": "A2-scratch-frozen",
+      "seed": 1,
+      "pretrained": false,
+      "fine_tune": false,
+      "train_macro_f1": 0.018182,
+      "val_macro_f1": 0.018182,
+      "val_acc": 0.1,
+      "F1_per_partisipan": 0.018182,
+      "n_train": 180,
+      "n_val": 30
+    }
+  ],
+  "A1_freeze_vs_fine_tune": [
+    {
+      "varian": "A1-frozen-pretrained",
+      "seed": 1,
+      "pretrained": true,
+      "fine_tune": false,
+      "train_macro_f1": 0.035415,
+      "val_macro_f1": 0.008696,
+      "val_acc": 0.033333,
+      "F1_per_partisipan": 0.008696,
+      "n_train": 180,
+      "n_val": 30
+    },
+    {
+      "varian": "A1-fine-tune-pretrained",
+      "seed": 1,
+      "pretrained": true,
+      "fine_tune": true,
+      "train_macro_f1": 0.042527,
+      "val_macro_f1": 0.018182,
+      "val_acc": 0.1,
+      "F1_per_partisipan": 0.018182,
+      "n_train": 180,
+      "n_val": 30
+    }
+  ],
+  "A2_pretrained_vs_scratch": [
+    {
+      "varian": "A1-frozen-pretrained",
+      "seed": 1,
+      "pretrained": true,
+      "fine_tune": false,
+      "train_macro_f1": 0.035415,
+      "val_macro_f1": 0.008696,
+      "val_acc": 0.033333,
+      "F1_per_partisipan": 0.008696,
+      "n_train": 180,
+      "n_val": 30
+    },
+    {
+      "varian": "A2-scratch-frozen",
+      "seed": 1,
+      "pretrained": false,
+      "fine_tune": false,
+      "train_macro_f1": 0.018182,
+      "val_macro_f1": 0.018182,
+      "val_acc": 0.1,
+      "F1_per_partisipan": 0.018182,
+      "n_train": 180,
+      "n_val": 30
+    }
+  ]
+}
