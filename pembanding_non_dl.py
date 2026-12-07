@@ -107,6 +107,8 @@ def main() -> None:
     ap.add_argument("--n-estimators", type=int, default=200)
     ap.add_argument("--nim", default="baseline")
     ap.add_argument("--out", default=str(AKAR / "results" / "baseline"))
+    ap.add_argument("--class-weight", choices=["balanced", "none"], default="balanced",
+                    help="ablation bobot kelas: 'balanced' vs 'none' (Random Forest)")
     a = ap.parse_args()
 
     from sklearn.ensemble import RandomForestClassifier  # noqa: E402  (non-DL; tidak menyentuh src.common)
@@ -117,7 +119,7 @@ def main() -> None:
 
     rf = RandomForestClassifier(
         n_estimators=a.n_estimators, random_state=a.seed,
-        class_weight="balanced", n_jobs=-1,
+        class_weight=None if a.class_weight == "none" else "balanced", n_jobs=-1,
     )
     rf.fit(Ftr, np.asarray(ytr, dtype=np.int64))
     pred_val = rf.predict(Fva).astype(np.int64)
