@@ -34,6 +34,41 @@ python3 run_all.py --tanpa-baseline
   Python dari python.org, jalankan `Install Certificates.command` sekali bila muncul
   `CERTIFICATE_VERIFY_FAILED`.
 
+### Purwarupa B-min: inferensi CNN (kartu #27)
+
+Jalur yang dipilih: **CNN 1D** (`models/123450120/`). Alasan: pada seed 1 F1 validasinya paling tinggi
+di antara jalur yang tercatat di `reports/hasil_komparasi_sprint2.md` (CNN 0,0986; non-DL 0,075; RNN 0,0481;
+TL 0,0087; Transformer hanya tercatat untuk seed 3), dan modelnya sangat kecil (2.170 parameter),
+sehingga berkas ONNX kecil dan cepat dijalankan.
+
+**Disclaimer:** semua jalur masih setara tebakan acak (10 kelas, tebakan acak sekitar 0,10), jadi
+purwarupa ini membuktikan bahwa alur ekspor dan inferensi berjalan, **bukan** bahwa angka isyarat
+sudah dikenali dengan andal. Masukannya adalah fitur 2 frame x 63 dari data tim (bukan citra
+kamera mentah), dan latensi di bawah belum termasuk pengambilan fitur dari kamera.
+
+Cara menjalankan (dari folder utama repositori):
+
+```bash
+pip install -r requirements.txt
+python3 models/123450120/ekspor_onnx.py   # latih seed 1, ekspor ke models/123450120/cnn.onnx
+python3 models/123450120/inferensi.py     # ukur KB dan ms, tampilkan contoh prediksi
+```
+
+Hasil pada data **validasi** (bukan data uji):
+
+- Ukuran berkas ONNX: 9,5 KB
+- Latensi satu contoh (CPU laptop, median 300 kali): 0,011 ms
+- Akurasi pada 30 contoh validasi: 0,1333
+- Selisih maksimum logit ONNX vs PyTorch: 9,54e-07
+
+| contoh (indeks validasi) | prediksi | label |
+|---|---|---|
+| 0 | 1 | 1 |
+| 7 | 8 | 3 |
+| 14 | 0 | 9 |
+| 21 | 0 | 6 |
+| 29 | 0 | 8 |
+
 ## Struktur
 
 ```text
