@@ -15,12 +15,12 @@ Diisi Penjaga Data & Evaluasi (`123450111` — Zailani Satria), digabung ke `mai
 | Praproses & fitur | Jendela aktif dari rekaman kondisi, normalisasi dihitung dari data latih saja |
 | Anggaran komputasi per run | ≤ 20 menit CPU laptop |
 | Evaluasi data uji (`--final`) | **Dilarang dijalankan di Sprint 2**; `--final` (`P02`/`P08`) tidak disentuh sampai protokol tangan beku |
-| `data_hash` acuan Sprint 2 | `9b9dc0d765021ca67a48897366eaf210` (acuan seragam seluruh anggota tim di Sprint 2; hash manifest sesi Sprint 1 sebelumnya `ae2d32d20853f4a7da7879017cde3d1c`) |
+| `data_hash` acuan Sprint 2 | `ff76f8a64151b9974a3ef9c0a53e3eeb` (acuan seragam seluruh anggota tim di Sprint 2; hash manifest sesi Sprint 1 sebelumnya `ae2d32d20853f4a7da7879017cde3d1c`) |
 
 ## 2. Perubahan Protokol dari Sprint 1 ke Sprint 2
 - **Status & evaluasi jujur (L3):** Pada data Sprint 1 apa adanya, seluruh jalur berada di sekitar tebakan acak; penyetelan hyperparameter saja tidak memenuhi DoD A Sprint 2.
 - **Geser label `+3`:** Pertahankan uji/penggeseran `+3` kondisi sampai diverifikasi ulang (jarak antar-centroid kelas pada label asli `0.0782` vs geser `+3` sebesar `0.1787`, keduanya jauh lebih kecil dari jarak intra-kelas `~1.22`).
 - **Sidik blok & partisipan (`P05b`/`P06b`):** `P05b` dan `P06b` tidak digabung; urutan nomor blok pada `label.csv` (`blok` 1..8) tidak berurutan linier dengan indeks `partisipan` (`0..7`) maupun perpindahan sesi (`sesi-20261118-140239` untuk 180 kondisi awal dan `sesi-20261118-145349` untuk 60 kondisi akhir).
 - **Batasan privasi & data uji:** Citra wajah hanya untuk keperluan internal tim; dilarang menjalankan `--final` (`P02`/`P08`) sampai protokol tangan beku.
-- **Keseragaman `data_hash`:** Seluruh anggota memakai `data_hash` Sprint 2 yang sama (`9b9dc0d765021ca67a48897366eaf210`).
+- **Keseragaman `data_hash`:** Seluruh anggota memakai `data_hash` Sprint 2 yang sama (`ff76f8a64151b9974a3ef9c0a53e3eeb`).
 
