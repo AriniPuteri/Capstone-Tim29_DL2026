@@ -12,3 +12,4 @@ __pycache__/
 data/arsip_mentah/
 data/sesi_mentah/
 data/simulasi_t29/
+pred_test.npy

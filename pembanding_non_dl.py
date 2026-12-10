@@ -184,17 +184,13 @@ def main() -> None:
     ringkasan["f1_per_partisipan_val"] = float(macro_f1(yva, pred_val))
     ringkasan["n_val"] = int(len(yva))
     ringkasan["partisipan_val"] = "pid=6 (lihat src.protokol.data.muat)"
-    # Prediksi uji (partisipan 7) disiapkan; evaluasi resmi uji sekali --final oleh Penjaga Data.
-    pred_test = None
+    # Prediksi uji (partisipan 7) hanya disimpan; skor uji TIDAK dihitung di sini.
+    # Evaluasi resmi uji sekali --final oleh Penjaga Data sprint terakhir.
     if Xte is not None and len(Xte):
         pred_test = rf.predict(fitur_pose(Xte)).astype(np.int64)
         np.save(out / "pred_test.npy", pred_test)
         ringkasan["n_test"] = int(len(Xte))
         ringkasan["partisipan_test"] = "pid=7 (lihat src.protokol.data.muat)"
-        ringkasan["pred_test_disiapkan"] = True
-        if yte is not None:
-            ringkasan["f1_per_partisipan_test_DIAGNOSTIK"] = float(macro_f1(np.asarray(yte, dtype=np.int64), pred_test))
-            ringkasan["test_diagnostik_catatan"] = "BUKAN evaluasi resmi; uji resmi sekali --final oleh Penjaga Data sprint terakhir"
     import json  # noqa: E402
     (out / "f1_per_partisipan.json").write_text(json.dumps(ringkasan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     _ = manifest
