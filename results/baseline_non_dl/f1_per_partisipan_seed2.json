@@ -6,8 +6,5 @@
   "n_val": 30,
   "partisipan_val": "pid=6 (lihat src.protokol.data.muat)",
   "n_test": 30,
-  "partisipan_test": "pid=7 (lihat src.protokol.data.muat)",
-  "pred_test_disiapkan": true,
-  "f1_per_partisipan_test_DIAGNOSTIK": 0.08186274509803922,
-  "test_diagnostik_catatan": "BUKAN evaluasi resmi; uji resmi sekali --final oleh Penjaga Data sprint terakhir"
+  "partisipan_test": "pid=7 (lihat src.protokol.data.muat)"
 }
