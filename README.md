@@ -1,64 +1,42 @@
-# Capstone Deep Learning — starter tim
+# Isyarat Angka BISINDO 0–9 dari Meja Sensor — Tim 29, Deep Learning 2026
 
-Template repositori tim untuk **Capstone Deep Learning: Satu Kasus, Lima Keluarga Model**
-(Program Studi Sains Data ITERA, Data Science Workbench). Satu tim = satu repositori yang
-dibuat dari template ini; setiap anggota memiliki satu keluarga model dan satu folder.
+Klasifikasi isyarat tangan angka BISINDO (0–9) dari data Meja 5 Volt Ruang Cerdas, membandingkan empat keluarga model deep learning dan satu pembanding non-DL.
 
-**Kasus dan dataset tiap tim berbeda.** Keduanya ditetapkan tim pengajar (dosen pengampu bersama
-pembimbing) dan tercatat di kartu *Kasus tim* pada Papan Tim Workbench beserta tautan
-datasetnya. Starter ini tidak memuat dataset apa pun; yang dibakukan adalah **cara
-mengevaluasi dan melaporkan**, sehingga lima model tim dibandingkan secara adil dan hasilnya
-dapat direproduksi.
+## Pertanyaan yang dijawab
+Apakah model deep learning dapat mengenali angka isyarat pada partisipan yang belum pernah dilihat, dan apakah lebih baik daripada pembanding non-DL dan tebakan acak (0,10)?
 
-## Tim 29: reproduksi dan demo
+## Data meja yang dipakai
+- Sesi: `sesi-20261118-140239` (kondisi 1–180) dan `sesi-20261118-145349` (kondisi 181–240); web `…-ca54` dan `…-6c85`
+- 8 partisipan × 30 kondisi = 240 kondisi; label `angka` (10 kelas)
+- Pemisahan: per partisipan (geser=0); n_val = 30, n_test = 0 (uji resmi belum dijalankan)
+- Data **tidak di-commit**. Minta berkas ke <tim/dosen> atau unduh dari <tautan>, lalu taruh semuanya di folder `data/`:
+  `label.csv, periksa-isyarat.csv, imu.csv, daya.csv, lingkungan.csv, aktuator.csv, digital.csv, sesi_meja_tim29.npz`
+- **Peringatan:** bila `data/sesi_meja_tim29.npz` tidak ada, kode memakai data simulasi tanpa pesan. Hasilnya bukan data meja.
+- `data_hash` di `data/MANIFEST.json` adalah sidik berkas data. `data_hash` di `metrics.json` dihitung dari data ditambah seed pemisahan, jadi nilainya berbeda.
 
-### Link Demo Sprint 1
-https://drive.google.com/file/d/1lU-6MB-UhY-iiFxoKYRYY6YUC-V5ZLy3/view?usp=drivesdk
+## Protokol
+Split per partisipan, metrik val_acc dan val_macro_f1, tiga seed (1, 2, 3). Uji resmi hanya sekali lewat `python models/<nim>/run.py --seed 1 --final` dan tidak dijalankan oleh `run_all.py`. Rincian: `src/protokol/PROTOKOL.md`.
 
-### Perintah reproduksi
-Jalankan dari folder utama repositori (di Mac/Linux gunakan `python3`):
+## Jalur yang dibandingkan
+Setiap sel berisi val_acc / val_macro_f1.
 
-```bash
-pip install -r requirements.txt
-python3 -c "from src.common import manifest, split; print(manifest.data_hash(f'split:{split.SEED_SPLIT}'.encode()))"
-python3 pembanding_non_dl.py
-python3 run_all.py --tanpa-baseline
-```
+| Jalur | Pemilik | Seed 1 | Seed 2 | Seed 3 | Rerata ± sb (macro-F1) |
+|---|---|---|---|---|---|
+| Pembanding non-DL | tim | 0,100 / 0,075 | 0,067 / 0,015 | 0,067 / 0,018 | 0,036 ± 0,034 |
+| Transformer (`trf`) | 123450028 | 0,133 / 0,081 | 0,067 / 0,013 | 0,100 / 0,018 | 0,038 ± 0,038 |
+| `tl` (MobileNetV2) | 123450069 | 0,033 / 0,009 | 0,100 / 0,019 | 0,100 / 0,018 | 0,015 ± 0,006 |
+| RNN (`rnn`) | 123450111 | 0,133 / 0,045 | 0,200 / 0,079 | 0,100 / 0,033 | 0,052 ± 0,024 |
+| CNN 1D (`cnn`) | 123450120 | 0,133 / 0,102 | 0,133 / 0,058 | 0,100 / 0,042 | 0,067 ± 0,031 |
 
-- Perintah kedua mencetak `data_hash`; nilai data tim saat ini `516bd1cb3a8af011d1e90790c22df16f`.
-- `pembanding_non_dl.py` menjalankan pembanding non-DL (Random Forest) ke `results/baseline/`.
-- `run_all.py --tanpa-baseline` melatih semua jalur dengan seed 1, 2, 3 dan menulis tabel ke
-  `reports/hasil_komparasi.md`. Opsi `--tanpa-baseline` dipakai agar hasil Random Forest tidak
-  tertimpa baseline starter.
-- Jalur TL mengunduh bobot MobileNetV2 saat pertama dijalankan (butuh internet). Di macOS dengan
-  Python dari python.org, jalankan `Install Certificates.command` sekali bila muncul
-  `CERTIFICATE_VERIFY_FAILED`.
+MLP dosen (baseline) hanya dijalankan pada seed 1 dengan hasil 0,133 / 0,053, jadi tidak masuk ringkasan tiga seed.
 
-### Purwarupa B-min: inferensi CNN (kartu #27)
+Tabel lengkap otomatis: `reports/hasil_komparasi.md`. **Semua jalur setara tebakan acak** (0,10 untuk 10 kelas) pada 30 contoh validasi. Dengan n_val sekecil itu, satu prediksi benar setara 0,033 dan selisih antar jalur masih berada dalam simpangan baku, jadi tidak bermakna. CNN punya rerata macro-F1 tertinggi, tetapi itu belum bisa dibaca sebagai keunggulan. Hasil ini belum menunjukkan bahwa ada model yang layak dipakai.
 
-Jalur yang dipilih: **CNN 1D** (`models/123450120/`). Alasan: pada seed 1 F1 validasinya paling tinggi
-di antara jalur yang tercatat di `reports/hasil_komparasi_sprint2.md` (CNN 0,0986; non-DL 0,075; RNN 0,0481;
-TL 0,0087; Transformer hanya tercatat untuk seed 3), dan modelnya sangat kecil (2.170 parameter),
-sehingga berkas ONNX kecil dan cepat dijalankan.
-
-semua jalur masih setara tebakan acak (10 kelas, tebakan acak sekitar 0,10), jadi
-purwarupa ini membuktikan bahwa alur ekspor dan inferensi berjalan. Masukannya adalah fitur 2 frame x 63 dari data tim (bukan citra
-kamera mentah), dan latensi di bawah belum termasuk pengambilan fitur dari kamera.
-
-Cara menjalankan (dari folder utama repositori):
-
-```bash
-pip install -r requirements.txt
-python3 models/123450120/ekspor_onnx.py   # latih seed 1, ekspor ke models/123450120/cnn.onnx
-python3 models/123450120/inferensi.py     # ukur KB dan ms, tampilkan contoh prediksi
-```
-
-Hasil pada data validasi (bukan data uji):
-
-- Ukuran berkas ONNX: 9,5 KB
-- Latensi satu contoh (CPU laptop, median 300 kali): 0,011 ms
-- Akurasi pada 30 contoh validasi: 0,1333
-- Selisih maksimum logit ONNX vs PyTorch: 9,54e-07
+## Purwarupa B-min
+- Jalur: CNN 1D (`models/123450120/`), artefak `cnn.onnx`, skrip `inferensi.py`
+- Ukuran: 9,5 KB (2.170 parameter)
+- Latensi satu contoh, CPU laptop: 0,011 ms (median 300 kali; hanya model, belum termasuk pengambilan fitur dari kamera)
+- Akurasi 30 contoh validasi: 0,133
 
 | contoh (indeks validasi) | prediksi | label |
 |---|---|---|
@@ -68,81 +46,37 @@ Hasil pada data validasi (bukan data uji):
 | 21 | 0 | 6 |
 | 29 | 0 | 8 |
 
-## Struktur
+Purwarupa ini membuktikan alur ekspor dan inferensi berjalan, bukan bahwa modelnya sudah akurat.
 
-```text
-src/common/        milik starter — jangan diubah: evaluate (penilai), split (split beku), manifest (data_hash), baseline
-src/protokol/      milik tim, DIBEKUKAN setelah Sprint 0 dengan persetujuan pembimbing: data.py (pemuat kasus tim), PROTOKOL.md
-data/              dataset kasus tim (tidak di-commit; lihat data/MANIFEST.json)
-models/<nim>/      milik satu anggota — kode model, run.py
-results/<nim>/     berkas hasil anggota: pred_val.npy, pred_test.npy, metrics.json
-reports/individu/<nim>.md   laporan perorangan (≤ 1200 kata)
-reports/tim.md     laporan tim (6 bagian)
-AI_LOG.md          catatan pemakaian AI tim
-run_all.py         satu perintah: jalankan semua model dan rakit tabel komparasi
+## Batas berlaku data
+8 partisipan, satu meja, dua sesi, satu hari perekaman (18 Nov 2026), 30 contoh validasi. Hasil tidak boleh digeneralisasi ke partisipan, perangkat, atau kondisi lain.
+
+## Anggota tim
+- Donna Maya Puspita (123450028) — jalur Transformer
+- Arini Puteri Elandra (123450069) — jalur `tl`
+- Zailani Satria (123450111) — jalur RNN
+- Gracia Yoan Eunika Nababan (123450120) — jalur CNN 1D, purwarupa B-min
+
+## Dokumen lain
+- [Laporan tim](reports/tim.md)
+- [Log penggunaan AI](AI_LOG.md)
+- [Kontrak run.py per anggota](models/README.md) (dari starter; ukuran data dan jumlah kelas di sana hanya contoh)
+
+## Cara menjalankan ulang
 ```
+cd <repo-tim-29>
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 
-## Sprint 0: membekukan protokol tim
+# sesi-20261118-140239 + 145349; web …-ca54 + …-6c85
 
-Penjaga Data \& Evaluasi mengerjakan ini bersama tim, lalu meminta persetujuan pembimbing
-lewat *pull request* ke `main`:
+python -m src.protokol.mutu          # WAJIB: uji geser, 1-NN, (bila ada) mutu crop tangan
+python -m pytest -q
 
-1. Unduh dataset dari tautan di kartu *Kasus tim* ke `data/` (folder ini tidak di-commit).
-   Isi `data/MANIFEST.json` dengan tautan sumber dan daftar berkas; `src.common.manifest`
-   menghitung `data_hash` dari isi berkas itu, sehingga semua anggota memakai data yang sama.
-2. Isi `src/protokol/data.py`: fungsi `muat()` mengembalikan `X_train, y_train, X_val, y_val,
-   X_test, y_test` memakai split beku dari `src.common.split` (seed 2026). Contoh lengkap
-   untuk Fashion-MNIST ada di `src/protokol/contoh_fashion_mnist.py`.
-3. Tulis `src/protokol/PROTOKOL.md`: jenis tugas (`klasifikasi` atau `regresi`), metrik utama,
-   ukuran split, anggaran komputasi, dan aturan evaluasi data uji (sekali, di sprint terakhir).
-4. Jalankan baseline untuk memastikan jalur evaluasi hidup:
-
-   ```bash
-   pip install -r requirements.txt
-   python -m src.common.baseline --seed 2026
-   ```
-
-   Hasilnya di `results/baseline/metrics.json`: batas bawah yang harus dilampaui setiap model.
-
-Setelah *pull request* protokol digabung, `src/protokol/` tidak diubah lagi sampai akhir;
-perubahan hanya lewat *pull request* yang disetujui pembimbing.
-
-## Sprint 1 dan seterusnya: model tiap anggota
-
-1. Salin `models/TEMPLATE/` menjadi `models/<nim>/`, isi `run.py` sesuai `models/README.md`.
-2. Jalankan tiga seed pada konfigurasi akhir:
-
-   ```bash
-   python models/<nim>/run.py --seed 1 && python models/<nim>/run.py --seed 2 && python models/<nim>/run.py --seed 3
-   ```
-
-   Setiap run menulis `results/<nim>/metrics.json` lewat `src.common.evaluate`; Local Runner
-   memeriksanya (skema `metrik/seed/data_hash`, isi sama dengan HEAD) saat *Periksa artefak*
-   ditekan di aplikasi DSWorkbench.
-3. Perintah reproduksi tim (dinilai pada sprint terakhir): `python run_all.py`.
-
-## Yang dibakukan untuk semua tim
-
-- Split latih/validasi beku dari data latih dengan seed 2026 (`src/common/split.py`); data uji
-  hanya dievaluasi **sekali** oleh Penjaga Data pada sprint terakhir (`--final`).
-- Metrik: klasifikasi → akurasi dan macro-F1; regresi → RMSE, MAE, R². Metrik utama ditulis di
-  `PROTOKOL.md`. Hasil konfigurasi akhir dilaporkan sebagai rerata ± simpangan baku dari 3 seed.
-- Anggaran komputasi ≤ 20 menit pelatihan per run di CPU laptop (atau sesuai yang disetujui
-  pembimbing untuk kasus tim); catat `--durasi` dan `--perangkat`.
-- `data_hash` dihitung dari berkas di `data/MANIFEST.json` dan split; jangan diisi manual.
-
-## Jalur model
-
-| Jalur | Keluarga | Modul |
-|---|---|---|
-| `cnn` | CNN (1D/2D sesuai data) | 05 |
-| `tl` | Transfer learning / fine-tuning model pralatih | 06 |
-| `rnn` | RNN → LSTM/GRU | 07–08 |
-| `trf` | Transformer encoder | 09 |
-| `ae` | Autoencoder → representasi untuk klasifikasi/regresi/anomali | — |
-
-Pembimbing boleh menyesuaikan pilihan jalur dengan sifat data kasus tim. Syarat semua model:
-optimizer dengan alasan tertulis, ≥ 1 regularisasi, tuning hyperparameter dengan catatan
-pencarian, ≥ 2 ablation, 3 seed pada konfigurasi akhir.
-
-Lisensi: MIT. Repo ini masuk Galeri Capstone sebagai portofolio setelah semester berakhir.
+# Hanya setelah crop/titik tangan + sinyal di atas acak:
+python run_all.py --seeds 1 2 3
+python -m src.protokol.analisis
+```
+Windows PowerShell: ganti `source .venv/bin/activate` dengan `.\.venv\Scripts\Activate.ps1`.
+Jalur `tl` memakai MobileNetV2 dan butuh RAM bebas beberapa GB.
+Waktu jalan pada <mesin>: <mm:ss>.
