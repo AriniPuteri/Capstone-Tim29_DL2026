@@ -1,15 +1,14 @@
-# dataset kasus tim tidak di-commit; hanya manifesnya
+﻿# data kasus tim tidak di-commit; hanya manifes dan catatan sesi
 data/*
 !data/MANIFEST.json
+!data/manifest_sesi_*.json
+!data/CATATAN-SESI.md
 *.pt
 *.pth
 *.ckpt
+pred_test.npy
 __pycache__/
+*.pyc
+.pytest_cache/
 .ipynb_checkpoints/
 .venv/
-# prediksi boleh di-commit (kecil); checkpoint model tidak
-
-data/arsip_mentah/
-data/sesi_mentah/
-data/simulasi_t29/
-pred_test.npy
