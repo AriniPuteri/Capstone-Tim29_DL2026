@@ -33,15 +33,26 @@ def _normalisasi_latih_saja(X_train: np.ndarray, X_val: np.ndarray, X_test: np.n
     )
 
 
-def _muat_data(sumber: str):
+def _macro_f1_numpy(y_true: np.ndarray, y_pred: np.ndarray, num_classes: int = JUMLAH_KELAS) -> float:
+    f1s = []
+    for c in range(num_classes):
+        tp = np.sum((y_true == c) & (y_pred == c))
+        fp = np.sum((y_true != c) & (y_pred == c))
+        fn = np.sum((y_true == c) & (y_pred != c))
+        denom = 2 * tp + fp + fn
+        f1s.append((2.0 * tp / denom) if denom > 0 else 0.0)
+    return float(np.mean(f1s))
+
+
+def _muat_data_ablation(sumber: str, skema_split: str, geser_label: int):
+    _ = manifest.baca()
     if sumber == "simulasi":
-        _ = manifest.baca()
         berkas_sim = buat_sesi_simulasi(manifest.AKAR / "data" / "simulasi_t29", seed=split.SEED_SPLIT)
-        d = np.load(berkas_sim)
-        landmarks_mentah = d["landmarks"]
-        y = d["angka"].astype(np.int64)
-        pid = d["partisipan"].astype(np.int64)
-        tangan_kiri = d["tangan_kiri"].astype(bool)
+        with np.load(berkas_sim) as d:
+            landmarks_mentah = d["landmarks"]
+            y = d["angka"].astype(np.int64)
+            pid = d["partisipan"].astype(np.int64)
+            tangan_kiri = d["tangan_kiri"].astype(bool)
         X = np.asarray(
             [
                 potong_jendela_kondisi(landmarks_mentah[i], adalah_tangan_kiri=bool(tangan_kiri[i]))[0].reshape(
@@ -51,10 +62,37 @@ def _muat_data(sumber: str):
             ],
             dtype=np.float32,
         )
-        m_tr, m_va, m_te = (pid <= 5), (pid == 6), (pid == 7)
-        X_tr, X_va, X_te = _normalisasi_latih_saja(X[m_tr], X[m_va], X[m_te])
-        return X_tr, y[m_tr], X_va, y[m_va], X_te, y[m_te]
-    return data.muat()
+    else:
+        berkas_primer = manifest.AKAR / "data" / "sesi_meja_tim29.npz"
+        if not berkas_primer.exists():
+            return data.muat()
+        with np.load(berkas_primer) as d:
+            X = d["X"].astype(np.float32)
+            y = d["angka"].astype(np.int64)
+            pid = d["partisipan"].astype(np.int64)
+
+    if geser_label != 0:
+        y = np.roll(y, -geser_label)
+
+    if skema_split == "acak_contoh":
+        rng = np.random.default_rng(split.SEED_SPLIT)
+        n = len(X)
+        perm = rng.permutation(n)
+        n_te = max(1, int(round(0.125 * n)))
+        n_va = max(1, int(round(0.125 * n)))
+        idx_te = perm[:n_te]
+        idx_va = perm[n_te : n_te + n_va]
+        idx_tr = perm[n_te + n_va :]
+        X_tr, X_va, X_te = _normalisasi_latih_saja(X[idx_tr], X[idx_va], X[idx_te])
+        return X_tr, y[idx_tr], X_va, y[idx_va], X_te, y[idx_te]
+
+    m_tr, m_va, m_te = (pid <= 5), (pid == 6), (pid == 7)
+    p_tr = set(pid[m_tr].tolist())
+    p_va = set(pid[m_va].tolist())
+    p_te = set(pid[m_te].tolist())
+    assert p_tr.isdisjoint(p_va) and p_tr.isdisjoint(p_te) and p_va.isdisjoint(p_te)
+    X_tr, X_va, X_te = _normalisasi_latih_saja(X[m_tr], X[m_va], X[m_te])
+    return X_tr, y[m_tr], X_va, y[m_va], X_te, y[m_te]
 
 
 class GRUClassifierNumPy:
@@ -128,14 +166,19 @@ class GRUClassifierNumPy:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Kerangka & Pelatihan Model RNN BISINDO 0-9")
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--sumber", choices=["simulasi", "otomatis"], default="simulasi")
+    parser.add_argument("--sumber", choices=["simulasi", "otomatis"], default="otomatis")
+    parser.add_argument("--split", choices=["partisipan", "acak_contoh"], default="partisipan")
+    parser.add_argument("--geser-label", type=int, default=3)
     parser.add_argument("--hidden-dim", type=int, default=64)
     parser.add_argument("--epochs", type=int, default=25)
     parser.add_argument("--perangkat", type=str, default="cpu laptop")
+    parser.add_argument("--no-eval", action="store_true")
     args = parser.parse_args()
 
     t0 = time.perf_counter()
-    X_train, y_train, X_val, y_val, X_test, y_test = _muat_data(args.sumber)
+    X_train, y_train, X_val, y_val, X_test, y_test = _muat_data_ablation(
+        args.sumber, args.split, args.geser_label
+    )
     assert X_train.ndim == 3, f"Harapan X_train 3D (N, T, F), dapat {X_train.shape}"
     assert X_val.shape[1:] == X_train.shape[1:], f"Dimensi X_val {X_val.shape} tidak cocok dengan X_train {X_train.shape}"
 
@@ -151,32 +194,36 @@ def main() -> None:
     assert logits_val.shape == (len(X_val), JUMLAH_KELAS), f"Ukuran keluaran salah: {logits_val.shape}"
     assert pred_val.shape == (len(y_val),), f"Ukuran prediksi val salah: {pred_val.shape}"
 
+    val_acc = float(np.mean(pred_val == y_val))
+    val_f1 = _macro_f1_numpy(y_val, pred_val)
     durasi = round(time.perf_counter() - t0, 4)
-    with tempfile.TemporaryDirectory() as tmpdir:
-        pred_path = Path(tmpdir) / "pred_val.npy"
-        np.save(pred_path, pred_val)
-        cmd = [
-            sys.executable,
-            "-m",
-            "src.common.evaluate",
-            "--nim",
-            NIM,
-            "--model",
-            JALUR_MODEL,
-            "--seed",
-            str(args.seed),
-            "--pred-val",
-            str(pred_path),
-            "--durasi",
-            str(durasi),
-            "--perangkat",
-            args.perangkat,
-        ]
-        subprocess.run(cmd, check=True)
+
+    if not args.no_eval:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pred_path = Path(tmpdir) / "pred_val.npy"
+            np.save(pred_path, pred_val)
+            cmd = [
+                sys.executable,
+                "-m",
+                "src.common.evaluate",
+                "--nim",
+                NIM,
+                "--model",
+                JALUR_MODEL,
+                "--seed",
+                str(args.seed),
+                "--pred-val",
+                str(pred_path),
+                "--durasi",
+                str(durasi),
+                "--perangkat",
+                args.perangkat,
+            ]
+            subprocess.run(cmd, check=True)
 
     print(
-        f"Selesai RNN ({args.sumber}) | seed={args.seed} | "
-        f"X_train={X_train.shape} -> logits_val={logits_val.shape} | pred_val={pred_val.shape} | durasi={durasi}s"
+        f"Selesai RNN ({args.sumber}, split={args.split}, geser={args.geser_label}) | "
+        f"seed={args.seed} | val_acc={val_acc:.6f} | val_macro_f1={val_f1:.6f} | durasi={durasi}s"
     )
 
 
