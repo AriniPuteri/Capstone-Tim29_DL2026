@@ -135,7 +135,8 @@ def muat_ablasi(split_mode: str = "per_partisipan", geser: int = 0):
 
 
 def latih_dan_prediksi(seed: int, final: bool, sumber: str = "primer",
-                        split_mode: str = "per_partisipan", geser: int = 0) -> tuple[np.ndarray, np.ndarray | None, int]:
+                        split_mode: str = "per_partisipan", geser: int = 0,
+                        simpan_model: str | None = None) -> tuple[np.ndarray, np.ndarray | None, int]:
     tetapkan_seed(seed)
     if sumber == "simulasi":
         Xtr, ytr, Xva, yva, Xte, _ = muat_simulasi()
@@ -170,6 +171,8 @@ def latih_dan_prediksi(seed: int, final: bool, sumber: str = "primer",
             print(f"epoch {ep:3d}  loss latih {total / len(X):.4f}")
 
     model.eval()
+    if simpan_model:                  # dipakai ekspor_onnx.py (kartu #27); bawaan None = perilaku lama
+        torch.save(model.state_dict(), simpan_model)
     with torch.no_grad():
         pred_val = model(ke_t(Xva)).argmax(1).numpy()
         pred_test = model(ke_t(Xte)).argmax(1).numpy() if final and Xte is not None else None

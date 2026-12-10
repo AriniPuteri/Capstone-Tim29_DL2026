@@ -28,3 +28,26 @@ berlakunya.
 |---|---|---|---|---|
 
 Komponen yang tidak tersedia (bila ada): siapa, mengapa, dan dampaknya pada komparasi.
+
+## Purwarupa B-min (kartu #27)
+Jalur terpilih: CNN 1D (`models/123450120/`), artefak `models/123450120/cnn.onnx`, skrip
+`models/123450120/inferensi.py`.
+
+- Ukuran berkas: **9,5 KB**.
+- Latensi satu contoh di CPU laptop: **0,011 ms** (median 300 kali; hanya model, belum termasuk
+  pengambilan fitur dari kamera).
+- Alasan pemilihan: F1 validasi seed 1 tertinggi di antara jalur yang tercatat pada
+  `reports/hasil_komparasi_sprint2.md` (0,0986), dan modelnya kecil (2.170 parameter) sehingga ukuran
+  dan latensinya kecil.
+- Batas klaim: semua jalur masih setara tebakan acak. Akurasi pada 30 contoh validasi 0,1333, jadi
+  artefak ini membuktikan alur ekspor dan inferensi berjalan, bukan bahwa model sudah layak dipakai.
+
+Contoh inferensi (data validasi):
+
+| contoh (indeks validasi) | prediksi | label |
+|---|---|---|
+| 0 | 1 | 1 |
+| 7 | 8 | 3 |
+| 14 | 0 | 9 |
+| 21 | 0 | 6 |
+| 29 | 0 | 8 |
