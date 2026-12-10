@@ -168,7 +168,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--sumber", choices=["simulasi", "otomatis"], default="otomatis")
     parser.add_argument("--split", choices=["partisipan", "acak_contoh"], default="partisipan")
-    parser.add_argument("--geser-label", type=int, default=3)
+    parser.add_argument("--geser-label", type=int, default=0)
     parser.add_argument("--hidden-dim", type=int, default=64)
     parser.add_argument("--epochs", type=int, default=25)
     parser.add_argument("--perangkat", type=str, default="cpu laptop")
